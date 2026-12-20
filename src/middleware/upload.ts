@@ -8,6 +8,7 @@ const allowed: Record<string, RegExp> = {
     /^application\/(pdf|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|vnd\.ms-excel|vnd\.ms-powerpoint)$/,
   files: /^(image\/(jpeg|png|webp)|application\/pdf)$/, // notices: PDF or photo
   syllabus: /^(application\/pdf|image\/(jpeg|png|webp))$/, // programmes: PDF or photo
+  logo: /^image\/(jpeg|png|webp)$/,
 };
 
 const upload = multer({
@@ -35,3 +36,4 @@ export const facilityUpload = upload.fields([
 ]);
 
 export const programmeUpload = upload.fields([{ name: "syllabus", maxCount: 5 }]);
+export const logoUpload = upload.fields([{ name: "logo", maxCount: 1 }]);

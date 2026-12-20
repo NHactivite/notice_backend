@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.removeProgramme = exports.syncProgramme = exports.removeFacility = exports.syncFacility = exports.removeRecord = exports.syncLinkage = exports.syncGlance = exports.syncFeature = exports.removeNotice = exports.syncNotice = exports.removeEvent = exports.syncEvent = void 0;
 exports.getIndex = getIndex;
+exports.generateEventReport = generateEventReport;
 require("dotenv/config");
 const BASE = process.env.CHATBOT_URL?.replace(/\/$/, "");
 const SECRET = process.env.INGEST_SECRET;
@@ -122,9 +123,22 @@ async function getIndex() {
         throw new Error("Chatbot sync is not configured (CHATBOT_URL / INGEST_SECRET)");
     const res = await fetch(`${BASE}/internal/index`, {
         headers: { "x-ingest-secret": SECRET },
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok)
         throw new Error(`Chatbot returned ${res.status}`);
     return res.json();
+}
+async function generateEventReport(event) {
+    if (!BASE || !SECRET)
+        throw new Error("Chatbot sync is not configured (CHATBOT_URL / INGEST_SECRET)");
+    const res = await fetch(`${BASE}/internal/events/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-ingest-secret": SECRET },
+        body: JSON.stringify(plain(event)),
+        signal: AbortSignal.timeout(120_000), // Gemini, plus a possible cold start
+    });
+    if (!res.ok)
+        throw new Error(`Chatbot returned ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
 }

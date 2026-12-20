@@ -19,18 +19,17 @@ const linkageRoutes_1 = __importDefault(require("./src/routes/linkageRoutes"));
 const errorHandler_1 = require("./src/middleware/errorHandler");
 const chatRoutes_1 = __importDefault(require("./src/routes/chatRoutes"));
 const facilityRoutes_1 = __importDefault(require("./src/routes/facilityRoutes"));
-const programmeRoutes_1 = __importDefault(require("./src/routes/programmeRoutes"));
-const port = process.env.PORT || 3000;
+const attendanceRoutes_1 = __importDefault(require("./src/routes/attendanceRoutes"));
+const port = process.env.PORT || 8080;
 const isProd = process.env.NODE_ENV === "production";
-(0, features_1.connectDB)(process.env.MONGO_URI || "");
+// connectDB(process.env.MONGO_URI || "");
 const app = (0, express_1.default)();
-// Render: Cloudflare -> Render proxy -> app (3 hops), so req.ip is the real visitor
-app.set("trust proxy", 3);
+// Cloud Run: Google Front End (GFE) -> app (1 hop)
+app.set("trust proxy", 1);
 // security headers; "cross-origin" lets your frontend load responses from this API
 app.use((0, helmet_1.default)({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 // CORS: localhost only outside production
 const allowedOrigins = [
-    "https://iic-sibsagar-frontend.vercel.app",
     process.env.FRONTEND_URL,
     ...(isProd ? [] : ["http://localhost:3000", "http://localhost:3001"]),
 ].filter((o) => Boolean(o));
@@ -70,9 +69,19 @@ app.use("/api/notices", noticeRoutes_1.default);
 app.use("/api/index", indexRouetes_1.default);
 app.use("/api/chats", chatRoutes_1.default);
 app.use("/api/facilities", facilityRoutes_1.default);
-app.use("/api/programmes", programmeRoutes_1.default);
+app.use("/api/attendance", attendanceRoutes_1.default);
 app.use(errorHandler_1.notFound); // after all routes
 app.use(errorHandler_1.errorHandler); // last
-app.listen(port, () => {
-    console.log("server working on", port);
-});
+const startServer = async () => {
+    try {
+        await (0, features_1.connectDB)(process.env.MONGO_URI || "");
+        app.listen(port, () => {
+            console.log("server working on", port);
+        });
+    }
+    catch (error) {
+        console.error("Failed to connect to MongoDB:", error);
+        process.exit(1);
+    }
+};
+void startServer();

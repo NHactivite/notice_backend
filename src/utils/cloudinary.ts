@@ -1,6 +1,5 @@
 import "dotenv/config";
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
-import { Readable } from "stream";
 import { IMedia, ResourceType } from "../models/Event";
 
 cloudinary.config({
@@ -23,10 +22,15 @@ export const uploadBuffer = (
         use_filename: true,
         unique_filename: true,
         filename_override: file.originalname,
+        timeout: 120000,   // 2 min – prevents 499 on slow connections
       },
-      (err, result) => (err || !result ? reject(err) : resolve(result))
+      (err, result) => {
+        if (err || !result) return reject(err ?? new Error("Upload failed: no result"));
+        resolve(result);
+      }
     );
-    Readable.from(file.buffer).pipe(stream);
+    // Write the buffer directly — avoids Readable pipe timing issues that cause 499
+    stream.end(file.buffer);
   });
 
 export const destroyAsset = (publicId: string, resourceType: ResourceType) =>

@@ -14,5 +14,6 @@ router.post("/", auth_1.requireAdmin, rateLimitMiddleware_1.writeRateLimit, uplo
 router.patch("/:id", auth_1.requireAdmin, rateLimitMiddleware_1.writeRateLimit, upload_1.eventUpload, eventController_1.updateEvent);
 router.delete("/:id", auth_1.requireAdmin, rateLimitMiddleware_1.writeRateLimit, eventController_1.deleteEvent);
 router.delete("/:id/media/:mediaId", auth_1.requireAdmin, rateLimitMiddleware_1.writeRateLimit, eventController_1.deleteEventMedia);
+router.get("/:id/report", auth_1.requireAdmin, rateLimitMiddleware_1.writeRateLimit, eventController_1.getEventReport);
 router.get("/:idOrSlug", auth_1.optionalAdmin, eventController_1.getEvent);
 exports.default = router;

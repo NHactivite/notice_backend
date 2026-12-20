@@ -1,0 +1,103 @@
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+
+metadata:
+  name: campusiq-backend
+  annotations:
+    run.googleapis.com/ingress: all
+
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+        run.googleapis.com/startup-cpu-boost: "true"
+
+    spec:
+      serviceAccountName: campusiq-backend-runtime@gen-lang-client-0934270719.iam.gserviceaccount.com
+      containerConcurrency: 80
+      timeoutSeconds: 60
+
+      containers:
+        - image: asia-south1-docker.pkg.dev/gen-lang-client-0934270719/rdciic-portal/campusiq-backend:latest
+
+          ports:
+            - containerPort: 8080
+
+          env:
+            - name: NODE_ENV
+              value: "production"
+
+            # MongoDB
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: rdciic-mongo-uri
+                  key: "4"
+
+            # Clerk
+            - name: CLERK_PUBLISHABLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-clerk-pub-key
+                  key: latest
+
+            - name: CLERK_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-clerk-secret-key
+                  key: latest
+
+            # Cloudinary
+            - name: CLOUDINARY_CLOUD_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-cloudinary-cloud-name
+                  key: latest
+
+            - name: CLOUDINARY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-cloudinary-api-key
+                  key: latest
+
+            - name: CLOUDINARY_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-cloudinary-api-secret
+                  key: latest
+
+            # Frontend
+            - name: FRONTEND_URL
+              value: "https://campusiqbynikhil.netlify.app"
+
+            # Chatbot backend
+            - name: CHATBOT_URL
+              value: "https://rdciic-chatbot-backend-736516042402.asia-south1.run.app"
+
+            # Ingest authentication
+            - name: INGEST_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: rdciic-ingest-secret
+                  key: latest
+
+            # Upstash Redis
+            - name: UPSTASH_REDIS_REST_URL
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-upstash-url
+                  key:  latest
+
+            - name: UPSTASH_REDIS_REST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: campusiq-upstash-token
+                  key:  latest
+
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"

@@ -125,13 +125,17 @@ export async function getIndex(): Promise<{ ids: string[]; cache: Record<string,
 }
 
 
-export async function generateEventReport(event: unknown): Promise<Buffer> {
+export async function generateEventReport(
+  event: unknown,
+  logos: { name: string; url: string }[] = [],
+  options: { sections: string[]; style: string; note: string } = { sections: [], style: "official", note: "" }
+): Promise<Buffer> {
   if (!BASE || !SECRET) throw new Error("Chatbot sync is not configured (CHATBOT_URL / INGEST_SECRET)");
   const res = await fetch(`${BASE}/internal/events/report`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-ingest-secret": SECRET },
-    body: JSON.stringify(plain(event)),
-    signal: AbortSignal.timeout(120_000), // Gemini, plus a possible cold start
+    body: JSON.stringify({ ...plain(event), reportLogos: logos, reportOptions: options }),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`Chatbot returned ${res.status}`);
   return Buffer.from(await res.arrayBuffer());

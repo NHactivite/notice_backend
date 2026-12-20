@@ -5,6 +5,10 @@ import { uploadEventFiles, deleteMedia } from "../utils/cloudinary";
 import { asyncHandler, ApiError, slugify, toArray } from "../utils/helpers";
 import { cached, cacheGet, cacheSet, invalidate, publicCache, noStore } from "../utils/cache";
 import { removeEvent, syncEvent, generateEventReport } from "../utils/chatbotSync";
+import Logo from "../models/Logo";
+
+const SECTION_KEYS = ["overview", "objectives", "activities", "outcomes", "documents", "photos", "conclusion"];
+const STYLES = ["official", "short", "detailed"];
 
 type Files = { [field: string]: Express.Multer.File[] } | undefined;
 const folderFor = (slug: string) => `iic/events/${slug}`;
@@ -204,13 +208,29 @@ export const deleteEventMedia = asyncHandler(async (req, res) => {
 
 
 
-// GET /api/events/:id/report  (admin) – PDF report written by the chatbot
+// POST /api/events/:id/report  body: { logos?, sections?, style?, note? }
 export const getEventReport = asyncHandler(async (req, res) => {
   const event = await Event.findById(req.params.id);
   if (!event) throw new ApiError(404, "Event not found");
+
+  const b = req.body ?? {};
+  const ids = (Array.isArray(b.logos) ? b.logos : []).map(String).filter((i: string) => isValidObjectId(i)).slice(0, 4);
+  const found = ids.length ? await Logo.find({ _id: { $in: ids } }) : [];
+  const logos = ids
+    .map((id: string) => found.find((l) => String(l._id) === id))
+    .filter((l: any): l is NonNullable<typeof l> => !!l)
+    .map((l: any) => ({ name: l.name, url: l.url }));
+
+  const sections = Array.isArray(b.sections) ? b.sections.filter((s: string) => SECTION_KEYS.includes(s)) : SECTION_KEYS;
+  const options = {
+    sections: sections.length ? sections : SECTION_KEYS,
+    style: STYLES.includes(b.style) ? b.style : "official",
+    note: String(b.note ?? "").replace(/\s+/g, " ").trim().slice(0, 500),
+  };
+
   let pdf: Buffer;
   try {
-    pdf = await generateEventReport(event);
+    pdf = await generateEventReport(event, logos, options);
   } catch (err: any) {
     throw new ApiError(502, `Could not generate the report: ${err.message}`);
   }

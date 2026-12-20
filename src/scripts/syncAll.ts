@@ -8,7 +8,7 @@ import Linkage from "../models/Linkage";
 import { syncEvent, syncNotice, syncFeature, syncGlance, syncLinkage } from "../utils/chatbotSync";
 
 async function main() {
-  await mongoose.connect(process.env.MONGO_URI || "", { dbName: "IICSibsagar" });
+  await mongoose.connect(process.env.MONGO_URI || "", { dbName: "Notice" });
   const run = async (name: string, list: any[], fn: (d: any) => Promise<void>) => {
     for (const d of list) await fn(d);
     console.log(`queued ${list.length} ${name}`);

@@ -15,16 +15,18 @@ import linkageRoutes from "./src/routes/linkageRoutes";
 import { errorHandler, notFound } from "./src/middleware/errorHandler";
 import chatRoutes from "./src/routes/chatRoutes";
 import facilityRoutes from "./src/routes/facilityRoutes";
+import attendanceRoutes from "./src/routes/attendanceRoutes";
+import logoRoutes from "./src/routes/logoRoutes";
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 8080;
 const isProd = process.env.NODE_ENV === "production";
 
-connectDB(process.env.MONGO_URI || "");
+// connectDB(process.env.MONGO_URI || "");
 
 const app = express();
 
-// Render: Cloudflare -> Render proxy -> app (3 hops), so req.ip is the real visitor
-app.set("trust proxy", 3);
+// Cloud Run: Google Front End (GFE) -> app (1 hop)
+app.set("trust proxy", 1);
 
 // security headers; "cross-origin" lets your frontend load responses from this API
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
@@ -76,9 +78,22 @@ app.use("/api/notices", noticeRoutes)
 app.use("/api/index", indexRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/facilities", facilityRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/logos", logoRoutes);
 app.use(notFound); // after all routes
 app.use(errorHandler); // last
 
-app.listen(port, () => {
-  console.log("server working on", port);
-});
+const startServer = async () => {
+  try {
+    await connectDB(process.env.MONGO_URI || "");
+
+    app.listen(port, () => {
+      console.log("server working on", port);
+    });
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error);
+    process.exit(1);
+  }
+};
+
+void startServer();

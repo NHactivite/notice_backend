@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteEventMedia = exports.deleteEvent = exports.updateEvent = exports.getEvent = exports.getEventStats = exports.getAdminEvents = exports.getEvents = exports.createEvent = void 0;
+exports.getEventReport = exports.deleteEventMedia = exports.deleteEvent = exports.updateEvent = exports.getEvent = exports.getEventStats = exports.getAdminEvents = exports.getEvents = exports.createEvent = void 0;
 const mongoose_1 = require("mongoose");
 const Event_1 = __importStar(require("../models/Event"));
 const cloudinary_1 = require("../utils/cloudinary");
@@ -233,4 +233,23 @@ exports.deleteEventMedia = (0, helpers_1.asyncHandler)(async (req, res) => {
     await (0, cache_1.invalidate)("events");
     void (0, chatbotSync_1.syncEvent)(event);
     res.json({ success: true, data: event });
+});
+// GET /api/events/:id/report  (admin) – PDF report written by the chatbot
+exports.getEventReport = (0, helpers_1.asyncHandler)(async (req, res) => {
+    const event = await Event_1.default.findById(req.params.id);
+    if (!event)
+        throw new helpers_1.ApiError(404, "Event not found");
+    let pdf;
+    try {
+        pdf = await (0, chatbotSync_1.generateEventReport)(event);
+    }
+    catch (err) {
+        throw new helpers_1.ApiError(502, `Could not generate the report: ${err.message}`);
+    }
+    (0, cache_1.noStore)(res);
+    res.set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${event.slug}-report.pdf"`,
+    });
+    res.send(pdf);
 });
